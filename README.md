@@ -83,6 +83,23 @@ Most mega-prompts dump 10,000+ tokens into every chat — even when your game ha
 
 ---
 
+## Real Example — Auditing [`SlideIt`](https://github.com/kn0717/SlideIt)
+
+Running the lean `SKILL.md` workflow on a real vanilla HTML/CSS/JS puzzle game (`SlideIt`) skipped `combat-ai-economy.md` and multiplayer checks, then caught these real issues:
+
+| Severity | Finding (Verified) | How It Was Caught |
+| :---: | :--- | :--- |
+| **Bug** | `compileEquation("1,2")` silently evaluates as `f(x) = 2` via JS's comma operator instead of rejecting the input | Executed `compileEquation` in Node.js against 35 edge-case inputs |
+| **Bug** | Game inputs behind `#startScreen` stay focusable/submittable on init before clicking **New game** | Static trace of `setupRound()` & `index.html` focus flow |
+| **Bug** | Touch panning uses `{ passive: true }` with no `touch-action: none` on the canvas and no `e.touches.length` guard | Static check of `js/game.js` + `css/style.css` |
+| **Bug** | Window resize/rotation updates canvas size without checking if the active cube/portal moved off-screen or behind `.panel` | Static trace of `resizeCanvas()` vs `level` |
+| **Perf** | `panelEl.getBoundingClientRect()` and `canvas.getBoundingClientRect()` are called inside both `drawAxisLabels()` and `drawCurveLabel()` every frame | Static trace of `render()` loop |
+| **Cleanup** | Unused constants `GRID_MIN` / `GRID_MAX` in `js/game.js`; closing `creditsSheet` / `quitSheet` doesn't restore focus to the opener button | Static audit of `js/game.js` |
+
+*(Verified positives noted too: `style.css` already supports `prefers-reduced-motion` and `:focus-visible`, and `typesetHTML()` escapes `&` and `<`. Live browser rendering, physics feel, and Web Audio playback were marked **untested** because this pass ran via Node.js + static inspection — exactly following the skill's honesty rule.)*
+
+---
+
 ## Follow-up Prompts
 
 After a full run, you can re-check one weak spot at a time:
